@@ -1,0 +1,147 @@
+<canvas></canvas>
+
+<style>
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background-image: radial-gradient(mediumpurple, rgb(1, 205, 1));
+  }
+</style>
+
+<script>
+  import { $ } from '@/utils/functions';
+  const canvas = $('canvas') as HTMLCanvasElement;
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  let width = (canvas.width = window.innerWidth);
+  let height = (canvas.height = window.innerHeight);
+  let particlesDistance = 40;
+  let mouse: { x?: number; y?: number; radio: number } = {
+    x: undefined,
+    y: undefined,
+    radio: 100
+  };
+
+  class Particle {
+    x: number;
+    y: number;
+    baseX: number;
+    baseY: number;
+    size: number;
+    speed: number;
+
+    constructor(x: number, y: number) {
+      this.x = x;
+      this.y = y;
+      this.size = 5;
+      this.baseX = this.x;
+      this.baseY = this.y;
+      this.speed = Math.random() * 250 + 5;
+    }
+
+    drawParticle() {
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    updateStateOfMouseAndParticle() {
+      let dx = mouse.x! - this.x;
+      let dy = mouse.y! - this.y;
+      let distance = Math.sqrt(dx * dx + dy * dy);
+      let maxDistance = mouse.radio;
+      let force = maxDistance / distance / maxDistance;
+      let forceXdirection = dx / distance;
+      let forceYdirection = dy / distance;
+      let directionX = force * forceXdirection * this.speed;
+      let directionY = force * forceYdirection * this.speed;
+
+      if (distance < mouse.radio) {
+        this.x -= directionX;
+        this.y -= directionY;
+        return;
+      }
+
+      if (this.x !== this.baseX) {
+        const dx = this.x - this.baseX;
+        this.x -= dx / 10;
+      }
+      if (this.y !== this.baseY) {
+        const dy = this.y - this.baseY;
+        this.y -= dy / 10;
+      }
+    }
+  }
+
+  let particles: Particle[] = [];
+
+  function resetParticles() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+    particles = [];
+    for (
+      let row = particlesDistance / 2;
+      row < height;
+      row += particlesDistance
+    ) {
+      for (
+        let col = particlesDistance / 2;
+        col < width;
+        col += particlesDistance
+      ) {
+        particles.push(new Particle(col, row));
+      }
+    }
+    
+  }
+
+  function drawEdges() {
+    for (let a = 0; a < particles.length; a++) {
+      for (let b = 0; b < particles.length; b++) {
+        let dx = particles[a].x - particles[b].x;
+        let dy = particles[a].y - particles[b].y;
+        let distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance <= particlesDistance * 1.5) {
+          let opacity = 1 - (distance / (particlesDistance * 1.5));
+          ctx.strokeStyle = `rgb(255,255,255,${opacity})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(particles[a].x, particles[a].y);
+          ctx.lineTo(particles[b].x, particles[b].y);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+  resetParticles();
+
+  function drawCanvas() {
+    ctx.clearRect(0, 0, width, height);
+    for (let i = 0; i < particles.length; i++) {
+      particles[i].updateStateOfMouseAndParticle();
+      particles[i].drawParticle();
+    }
+    drawEdges();
+    requestAnimationFrame(drawCanvas);
+  }
+
+  drawCanvas();
+
+  function mouseMove(e: MouseEvent) {
+    mouse.x = e.x;
+    mouse.y = e.y;
+  }
+
+  function mouseOut() {
+    mouse.x = undefined;
+    mouse.y = undefined;
+  }
+
+  window.addEventListener('resize', resetParticles);
+  document.addEventListener('mousemove', mouseMove);
+  document.addEventListener('mouseout', mouseOut);
+</script>
